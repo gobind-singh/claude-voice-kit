@@ -181,6 +181,8 @@ return function(VK, Icons)
       { title = "-" },
       { title = "Keyboard shortcuts", image = img("keyboard"), menu = shortcutsMenu() },
       { title = "Reload hotkeys", fn = function() hs.reload() end },
+      { title = "-" },
+      { title = "Quit Claude voice kit", shortcut = "q", fn = VK.quit },
     }) do table.insert(m, e) end
     return m
   end
