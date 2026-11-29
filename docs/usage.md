@@ -173,7 +173,9 @@ uses the same Parakeet model, which the kit reuses, so nothing is downloaded twi
 - **Menu bar icon:** sound bars (crossed out when Claude's voice is off), a dot when hands-free is on, and the
   number of held messages. Click it for voice on/off, hands-free, each held message (Play, Approve / Deny, Dismiss),
   replay, stop, **Voice** (pick any Kokoro voice; you hear a short sample), **Speed**, and **Keyboard shortcuts**
-  (choose one to change it).
+  (choose one to change it). **Quit Claude voice kit** (⌘Q while the menu is open) stops speech, closes the
+  hands-free microphone and quits Hammerspoon; open Hammerspoon again to start it. Claude Code's hooks still speak
+  replies while it's closed, so turn **Claude voice** off first if you want silence.
 
   <img src="images/menu.png" width="432" alt="The menu bar menu"> <img src="images/menu-shortcuts.png" width="320" alt="Keyboard shortcuts submenu">
 - **MacBook notch:** macOS hides menu bar icons that don't fit beside the notch, leftmost first. The first time, the kit
