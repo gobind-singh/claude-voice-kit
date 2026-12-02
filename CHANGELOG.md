@@ -19,7 +19,8 @@
   config.json (`shortcuts`). Clashes with macOS, common app shortcuts and other kit shortcuts are refused.
 - Choose the voice (with a spoken sample) and the speed from the menu bar icon.
 - **Quit Claude voice kit** in the menu bar menu: stops speech, closes the hands-free microphone and quits
-  Hammerspoon. Open Hammerspoon to start it again.
+  Hammerspoon.
+- `voicekit start` and `voicekit stop` start and stop the kit from the terminal (stop does the same as Quit).
 - The menu bar icon is placed directly left of the system icons so the MacBook notch doesn't hide it, and
   Hammerspoon's own icon is hidden to save space.
 - Licence changed to MIT.
