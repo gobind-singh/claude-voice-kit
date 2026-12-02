@@ -4,6 +4,8 @@
   voicekit install [--no-hotkeys]   install or update everything (safe to re-run)
   voicekit uninstall [--purge]      remove it (--purge also deletes config, state and model cache)
   voicekit doctor                   check every part and say exactly what to fix
+  voicekit start                    start the kit (hotkeys, menu bar icon, push-to-talk)
+  voicekit stop                     stop it: speech stops, the hands-free microphone closes
   voicekit status                   short summary
   voicekit paths                    where everything lives
   voicekit keys                     list keyboard shortcuts
@@ -536,6 +538,43 @@ def doctor(args, quiet=False):
     return all(results)
 
 
+def hammerspoon_running():
+    return subprocess.run(["pgrep", "-x", "Hammerspoon"], capture_output=True).returncode == 0
+
+
+def kit_python():
+    venv = os.path.join(KOKORO_DIR, ".venv", "bin", "python")
+    return venv if os.path.exists(venv) else sys.executable
+
+
+def start(args):
+    """The kit runs inside Hammerspoon: opening it loads the kit (hands-free comes back if it was on)."""
+    if hammerspoon_running() and hs_query("return voiceKit and 1 or 0") == "1":
+        return print("✓ already running")
+    if not os.path.exists(HS_INIT) or KIT not in open(HS_INIT).read():
+        sys.exit("✗ hotkeys aren't installed: run voicekit install")
+    subprocess.run(["open", "-g", "-a", "Hammerspoon"], check=True)
+    if hs_query("return voiceKit and 1 or 0", retries=15) == "1":
+        print("✓ started: hotkeys, menu bar icon and push-to-talk are on")
+    else:
+        sys.exit("✗ Hammerspoon opened but the kit didn't load: run voicekit doctor")
+
+
+def stop(args):
+    """Same as Quit in the menu bar menu: stop speech, close the microphone, quit Hammerspoon."""
+    py = kit_python()
+    subprocess.run([py, os.path.join(KOKORO_DIR, "kokoro"), "--stop"], capture_output=True, timeout=10)
+    subprocess.run([py, os.path.join(LISTEN_DIR, "listen"), "--wake", "off"], capture_output=True, timeout=15)
+    if not hammerspoon_running():
+        return print("✓ already stopped")
+    subprocess.run(["osascript", "-e", 'quit app "Hammerspoon"'], capture_output=True, timeout=10)
+    for _ in range(20):
+        if not hammerspoon_running():
+            return print("✓ stopped (start again with: voicekit start)")
+        time.sleep(0.25)
+    sys.exit("✗ Hammerspoon didn't quit: quit it from its menu or Activity Monitor")
+
+
 def status(args):
     subprocess.run([LINKS["cvoice"], "status"])
 
@@ -591,7 +630,7 @@ def keys(args):
 
 def main():
     cmds = {"install": install, "uninstall": uninstall, "doctor": doctor, "status": status, "paths": paths,
-            "keys": keys}
+            "keys": keys, "start": start, "stop": stop}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         print(__doc__)
         sys.exit(1)
