@@ -4,8 +4,8 @@ Stored in ~/.local/state/claude-voice-kit/sessions.json (file-locked; hooks of m
 write concurrently). Each entry:
   session_id, cwd, project, transcript, state (idle|working|waiting|done|failed|ended),
   started, updated, last_prompt, pending (what it's waiting for), claude_pid,
-  terminal: {program, app_bundle, herdr_pane, tty}, alias (spoken name you gave it),
-  label (herdr tab name, e.g. "docs")
+  terminal: {program, app_bundle, herdr_pane, rex_block, tty}, alias (spoken name you gave it),
+  label (tab name: a herdr tab, e.g. "docs", or a Rex tab's name or conversation title)
 Spoken name: alias (or herdr agent name) > tab name > folder name; duplicates get "2", "3", …
 """
 import contextlib, fcntl, json, os, re, subprocess, time
@@ -157,4 +157,5 @@ def terminal_info(claude_pid):
     return {"program": os.environ.get("TERM_PROGRAM"),
             "app_bundle": os.environ.get("__CFBundleIdentifier"),
             "herdr_pane": os.environ.get("HERDR_PANE_ID"),
+            "rex_block": os.environ.get("REX_BLOCK"),
             "tty": tty_of(claude_pid) if claude_pid else None}

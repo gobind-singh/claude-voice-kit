@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Rex terminal:** briefings say the Rex tab's name: the name you gave the tab, or else the conversation title
+  Claude Code shows on it ("In Fix the tests. …"), instead of the folder name.
 - **Listen only** mode (menu bar, or `voicekit listen-only on|off`): Claude still speaks, but push-to-talk,
   hands-free and spoken approvals are off, so the microphone is never used. Kept across restarts.
 - Polite mode checks whether other apps are **audibly** playing, not just whether their audio channel is open, using a

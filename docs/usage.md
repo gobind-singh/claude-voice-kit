@@ -137,14 +137,19 @@ Anything you ask for yourself (⌃⌥F, ⌃⌥K, replay, replies to voice comman
 - To always speak, set `"when_other_audio": "play"`.
 
 ## Which terminals
-| | herdr | any other terminal |
-|---|---|---|
-| Briefings, alerts, plan summaries | ✅ | ✅ |
-| Status ("what's happening") | ✅ | ✅ |
-| Hands-free approvals | ✅ | ✅ |
-| Approve an on-screen prompt with hands-free off | ✅ | — |
-| Send instructions ("tell api to …") | ✅ | ✅ when started with `claude-voice`¹, otherwise pasted into the front window |
-| Switch, stop, start agents, leader | ✅ | basic (brings the window forward) |
+| | herdr | Rex | any other terminal |
+|---|---|---|---|
+| Briefings, alerts, plan summaries | ✅ | ✅ | ✅ |
+| Says the tab's name ("In docs. …") | ✅ | ✅ | — (says the folder name) |
+| Status ("what's happening") | ✅ | ✅ | ✅ |
+| Hands-free approvals | ✅ | ✅ | ✅ |
+| Approve an on-screen prompt with hands-free off | ✅ | — | — |
+| Send instructions ("tell api to …") | ✅ | same as other terminals | ✅ when started with `claude-voice`¹, otherwise pasted into the front window |
+| Switch, stop, start agents, leader | ✅ | basic | basic (brings the window forward) |
+
+**Rex tab names:** a tab you renamed is spoken by its name. Otherwise the kit uses the title Claude Code gives the
+conversation, which Rex shows on the tab. It's checked on every prompt and reply, so it follows the title as it changes.
+A title set by something else in the pane, such as the shell, is never used.
 
 ¹ `claude-voice` is `claude` plus a local voice channel. It uses Claude Code *Channels*, a research preview, so Claude
 Code asks you to confirm "local development" at each launch.
