@@ -126,6 +126,21 @@ class ReviewFixes(unittest.TestCase):
         self.assertIn("risky", r.exception.text)
         os.remove(os.path.join(self.vk.PENDING_DIR, "risky-4.json"))
 
+    def test_listen_only_keeps_the_microphone_off(self):
+        vc, vk = self.vc, self.vk
+        vk.set_handsfree(True)
+        vk.set_listen_only(True)
+        try:
+            self.assertFalse(vk.handsfree())                  # turning it on switches hands-free off
+            self.assertFalse(vc.vk.handsfree())               # ...and the approval hook sees that too
+            with self.assertRaises(vc.Reply) as r:
+                vc.set_handsfree(True)                        # hands-free can't come back on
+            self.assertFalse(r.exception.ok)
+            self.assertFalse(vk.handsfree())
+        finally:
+            vk.set_listen_only(False)
+        self.assertFalse(vk.listen_only())
+
     def test_window_route_needs_a_verified_tab(self):
         ad = load("adapters2", "claude/adapters.py")
         self.assertFalse(ad.front_tab_is({"terminal": {"app_bundle": "com.mitchellh.ghostty", "tty": "/dev/ttys001"}}))

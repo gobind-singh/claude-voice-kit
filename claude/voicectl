@@ -471,6 +471,8 @@ def change_speed(delta):
 
 
 def set_handsfree(on):
+    if on and vk.listen_only():
+        raise Reply("Listen only is on, so hands-free stays off. Turn listen only off first.", ok=False)
     vk.set_handsfree(on)
     subprocess.run([vk.LISTEN, "--wake", "on" if on else "off"], capture_output=True, timeout=30)
     vk.audit("handsfree", on=on)

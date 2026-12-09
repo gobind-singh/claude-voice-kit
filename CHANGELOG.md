@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Listen only** mode (menu bar, or `voicekit listen-only on|off`): Claude still speaks, but push-to-talk,
+  hands-free and spoken approvals are off, so the microphone is never used. Kept across restarts.
 - Polite mode checks whether other apps are **audibly** playing, not just whether their audio channel is open, using a
   small `audio-level` helper (needs System Audio Recording permission). A silent browser tab (e.g. Discord in Safari)
   or dictation app no longer holds every message. macOS's system-sound helper is ignored by default.

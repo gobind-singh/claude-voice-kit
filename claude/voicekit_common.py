@@ -16,6 +16,7 @@ REPLIES_FILE = os.path.join(STATE_DIR, "replies.json")
 MUTED_FLAG = os.path.join(STATE_DIR, "muted")
 LATEST_FILE = os.path.join(STATE_DIR, "speak-latest")
 HANDSFREE_FLAG = os.path.join(STATE_DIR, "handsfree")
+LISTEN_ONLY_FLAG = os.path.join(STATE_DIR, "listen-only")   # Claude speaks; the microphone is never used
 SESSIONS_FILE = os.path.join(STATE_DIR, "sessions.json")
 PENDING_DIR = os.path.join(STATE_DIR, "pending")          # approvals waiting for a spoken answer
 CONTEXT_FILE = os.path.join(STATE_DIR, "context.json")    # "it" = last agent, pending confirmation
@@ -93,7 +94,22 @@ def set_muted(muted):
 
 
 def handsfree():
-    return os.path.exists(HANDSFREE_FLAG)
+    return os.path.exists(HANDSFREE_FLAG) and not listen_only()
+
+
+def listen_only():
+    return os.path.exists(LISTEN_ONLY_FLAG)
+
+
+def set_listen_only(on):
+    """Listen only: Claude still speaks, but push-to-talk, hands-free ("hey Claude") and spoken approvals are
+    off. Turning it on also turns hands-free off; the caller closes the wake-word microphone."""
+    ensure_dirs()
+    if on:
+        set_handsfree(False)
+        open(LISTEN_ONLY_FLAG, "w").close()
+    elif os.path.exists(LISTEN_ONLY_FLAG):
+        os.remove(LISTEN_ONLY_FLAG)
 
 
 def set_handsfree(on):
