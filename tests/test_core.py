@@ -279,3 +279,35 @@ class VolumeCheck(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RexTabNames(unittest.TestCase):
+    """Rex: a renamed tab's name wins; otherwise the conversation title Claude Code set, never a shell's title."""
+
+    def setUp(self):
+        self.ad = load("adapters_rex", "claude/adapters.py")
+
+    def fake(self, window_label, title, owner):
+        replies = {"block": {"session_id": "session:s", "block": {"window_id": "window:w"}},
+                   "window": {"label": window_label}, "api": {"title": title, "owner": {"pid": owner}}}
+        self.ad.rex = lambda *a, **k: (True, replies[a[0]])
+
+    def test_renamed_tab_wins(self):
+        self.fake("docs", "Some conversation", 10)
+        self.assertEqual(self.ad.rex_tab_label("block:b", 10), "docs")
+
+    def test_default_tab_uses_claude_title(self):
+        self.fake("Window 0a1b2c3d", "\u2733 Fix the tests", 10)
+        self.assertEqual(self.ad.rex_tab_label("block:b", 10), "Fix the tests")
+
+    def test_title_from_another_process_is_ignored(self):
+        self.fake("Window 0a1b2c3d", "Some conversation", 99)
+        self.assertEqual(self.ad.rex_tab_label("block:b", 10), "")
+
+    def test_shell_titles_are_not_names(self):
+        for t in ("~/files/x", "/usr/bin", "me@mac: ~/x", "zsh", "Claude Code", "42"):
+            self.assertEqual(self.ad.clean_title(t), "", t)
+
+    def test_unreachable_rex_keeps_previous_name(self):
+        self.ad.rex = lambda *a, **k: (False, "rex not found")
+        self.assertIsNone(self.ad.rex_tab_label("block:b", 10))

@@ -42,17 +42,19 @@ def main():
             cur = registry.get(sid) or {}
             if not cur.get("pending"):   # keep the exact request recorded by the approval hook
                 fields["pending"] = data.get("message") or kind
-    if os.environ.get("HERDR_TAB_ID"):          # herdr tab name ("docs") becomes the spoken name
-        try:
-            import adapters
-            fields["label"] = adapters.herdr_tab_labels(timeout=3).get(os.environ["HERDR_TAB_ID"], "")
-        except Exception:
-            pass
     existing = registry.get(sid)
-    if not existing or not existing.get("claude_pid"):
+    pid = (existing or {}).get("claude_pid")
+    if not pid:
         pid = registry.find_claude_pid()
         fields["claude_pid"] = pid
         fields["terminal"] = registry.terminal_info(pid)
+    try:   # the tab's name becomes the spoken name: herdr tab ("docs"), Rex tab name or its conversation title
+        import adapters
+        label = adapters.tab_label(pid)
+        if label is not None:
+            fields["label"] = label
+    except Exception:
+        pass
     registry.update(sid, **fields)
     if ev == "SessionStart":
         registry.replace_same_process(sid, (registry.get(sid) or {}).get("claude_pid"))

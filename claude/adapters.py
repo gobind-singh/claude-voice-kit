@@ -6,8 +6,9 @@ Order of preference per action:
   press keys:     herdr (`herdr agent send-keys`) → plain window (Escape/Enter only)
   focus:          herdr (`herdr agent focus`) + bring its terminal app to the front → app only
   read screen:    herdr (`herdr agent read`)
+Spoken session names come from the terminal's tab where it has one: herdr tab names, Rex tab names/titles.
 """
-import json, os, shutil, socket, subprocess, time
+import json, os, re, shutil, socket, subprocess, time
 
 import voicekit_common as vk
 
@@ -48,6 +49,71 @@ def herdr_tab_labels(timeout=15):
         return {}
     tabs = data.get("result", {}).get("snapshot", {}).get("tabs", [])
     return {t["tab_id"]: meaningful_label(t.get("label")) for t in tabs if t.get("tab_id")}
+
+
+# ---------------------------------------------------------------- Rex
+DEFAULT_REX_TAB = re.compile(r"^Window [0-9a-f]{8}$")      # a Rex tab you haven't renamed
+
+
+def rex(*args, timeout=3):
+    """Run a rex command; returns (ok, parsed_json_or_text). Rex sets REX_BIN_DIR in its terminals."""
+    d = os.environ.get("REX_BIN_DIR")
+    exe = next((p for p in ((os.path.join(d, "rex") if d else None), shutil.which("rex")) if p and os.path.exists(p)),
+               None)
+    if not exe:
+        return False, "rex not found"
+    try:
+        r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=timeout)
+    except Exception as e:
+        return False, str(e)
+    try:
+        return r.returncode == 0, json.loads(r.stdout)
+    except Exception:
+        return False, r.stdout.strip() or r.stderr.strip()
+
+
+def clean_title(title):
+    """A terminal title worth speaking: drops leading status marks (✳, spinners) and shell-style titles."""
+    raw = (title or "").strip()
+    if raw.startswith(("~", "/")) or re.match(r"^\S+@\S+:", raw):
+        return ""                                   # a shell's title: a path or user@host: …
+    t = re.sub(r"^[^\w(\[]+", "", raw).strip()
+    if t.lower() in ("claude", "claude code", "zsh", "bash", "fish", "sh"):
+        return ""
+    return meaningful_label(t[:80])
+
+
+def rex_tab_label(block_id, claude_pid=None, timeout=3):
+    """Spoken name of the Rex tab holding this pane (block): the tab's name if you renamed it, otherwise the
+    title Claude Code gave the conversation, which Rex shows on the tab. Only a title set by this session's own
+    claude process counts. None if Rex can't be asked (keep the previous name)."""
+    ok, b = rex("block", "inspect", block_id, "--json", timeout=timeout)
+    if not ok or not isinstance(b, dict):
+        return None
+    session, window = b.get("session_id"), (b.get("block") or {}).get("window_id")
+    if window:
+        ok, w = rex("window", "inspect", window, "-s", session, "--json", timeout=timeout)
+        label = ((w if ok and isinstance(w, dict) else {}).get("label") or "").strip()
+        if label and not DEFAULT_REX_TAB.match(label) and meaningful_label(label):
+            return meaningful_label(label)
+    ok, t = rex("api", "call", "block.method", json.dumps({"session_id": session, "block_id": block_id,
+                                                            "method": "title"}), timeout=timeout)
+    if not ok or not isinstance(t, dict):
+        return ""
+    owner = (t.get("owner") or {}).get("pid")
+    if claude_pid and owner and owner != claude_pid:
+        return ""                                   # set by something else in the pane (the shell, another tool)
+    return clean_title(t.get("title"))
+
+
+def tab_label(claude_pid=None):
+    """The spoken tab name for the terminal this hook runs in: herdr or Rex. None = not in one, or it
+    couldn't be asked (leave the stored name alone); "" = the tab has no name worth speaking."""
+    if os.environ.get("HERDR_TAB_ID"):
+        return herdr_tab_labels(timeout=3).get(os.environ["HERDR_TAB_ID"], "")
+    if os.environ.get("REX_BLOCK"):
+        return rex_tab_label(os.environ["REX_BLOCK"], claude_pid)
+    return None
 
 
 def herdr_agents():
