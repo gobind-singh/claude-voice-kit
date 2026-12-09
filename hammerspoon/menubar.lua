@@ -26,8 +26,9 @@ return function(VK, Icons)
 
   function MB.state()
     local items = heldItems()
-    return { muted = exists(STATE .. "/muted"), handsfree = exists(STATE .. "/handsfree"), held = #items,
-             items = items }
+    local listenOnly = exists(STATE .. "/listen-only")
+    return { muted = exists(STATE .. "/muted"), handsfree = exists(STATE .. "/handsfree") and not listenOnly,
+             listenOnly = listenOnly, held = #items, items = items }
   end
 
   local function short(text, n)
@@ -160,7 +161,9 @@ return function(VK, Icons)
     local m = {
       { title = "Claude voice", checked = not s.muted, image = img(s.muted and "speakerOff" or "speaker"),
         fn = VK.toggleVoice },
-      { title = "Hands-free", checked = s.handsfree, image = img("headphones"), fn = VK.toggleHandsfree },
+      { title = "Hands-free", checked = s.handsfree, image = img("headphones"), fn = VK.toggleHandsfree,
+        disabled = s.listenOnly },
+      { title = "Listen only (microphone off)", checked = s.listenOnly, image = img("mic"), fn = VK.toggleListenOnly },
       { title = "-" },
     }
     if s.held > 0 then
@@ -194,6 +197,7 @@ return function(VK, Icons)
     MB.item:setTitle(s.held > 0 and tostring(s.held) or nil)
     MB.item:setTooltip("Claude voice " .. (s.muted and "off" or "on")
       .. (s.handsfree and " · hands-free" or "")
+      .. (s.listenOnly and " · listen only" or "")
       .. (s.held > 0 and (" · " .. s.held .. " held") or ""))
   end
 

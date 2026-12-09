@@ -61,6 +61,9 @@ VK.hud = dofile(VK.dir .. "/hammerspoon/hud.lua")(Icons)
 VK.hud.useAlert = ui.hud == false
 local HUD = VK.hud
 local function refreshMenu() if VK.menu then VK.menu.refresh() end end
+local STATE_DIR = os.getenv("VOICEKIT_STATE_DIR") or (os.getenv("HOME") .. "/.local/state/claude-voice-kit")
+-- Listen only (`voicekit listen-only`, or the menu): Claude speaks, the microphone is never used.
+function VK.listenOnly() return hs.fs.attributes(STATE_DIR .. "/listen-only") ~= nil end
 
 -- Actions shared by the hotkeys and the menu bar menu.
 function VK.toggleVoice()
@@ -75,11 +78,26 @@ function VK.toggleVoice()
   end)
 end
 function VK.toggleHandsfree()
+  if VK.listenOnly() then
+    return HUD.show("muted", "Listen only is on", "Turn it off in the menu to use hands-free", 3, { icon = "headphones" })
+  end
   run(VK.voicectl, { "handsfree", "toggle" }, function(_, out)
     if (out or ""):find("Hands%-free on") then
       HUD.show("info", "Hands-free on", "Approvals are asked out loud · say \u{201C}hey Claude\u{201D}", 3, { icon = "headphones" })
     else
       HUD.show("muted", "Hands-free off", nil, 2, { icon = "headphones" })
+    end
+    refreshMenu()
+  end)
+end
+function VK.toggleListenOnly()
+  if VK.cancelPtt then VK.cancelPtt() end
+  run(VK.dir .. "/bin/voicekit", { "listen-only", "toggle" }, function(code)
+    if code ~= 0 then HUD.show("error", "Couldn't change listen only", "Run voicekit doctor", 3)
+    elseif VK.listenOnly() then
+      HUD.show("info", "Listen only", "Claude speaks \u{00B7} the microphone stays off", 3, { icon = "speaker" })
+    else
+      HUD.show("info", "Listen only off", "Push-to-talk works again", 2, { icon = "mic" })
     end
     refreshMenu()
   end)
@@ -184,8 +202,8 @@ VK.onCommand = function(text)
   end)
 end
 
--- Hands-free survives restarts: turn the wake phrase back on if it was on.
-if hs.fs.attributes(os.getenv("HOME") .. "/.local/state/claude-voice-kit/handsfree") then
+-- Hands-free survives restarts: turn the wake phrase back on if it was on (never in listen only).
+if hs.fs.attributes(STATE_DIR .. "/handsfree") and not VK.listenOnly() then
   run(VK.listen, { "--wake", "on" })
 end
 -- Push-to-talk, step by step:
@@ -215,6 +233,7 @@ local function cancelPtt()
   if VK.pttShown then HUD.hide(0.1) end
   VK.pttState, VK.recording, VK.micLive, VK.pttShown = nil, false, false, false
 end
+VK.cancelPtt = function() if VK.pttState then cancelPtt() end end
 local function confirmPtt()                          -- held long enough: it's a voice command
   VK.armTimer = nil
   VK.pttState, VK.recording = "recording", true
@@ -260,7 +279,7 @@ VK.pttWatcher = hs.eventtap.new({ hs.eventtap.event.types.flagsChanged, hs.event
     if VK.pttState == "arming" and not onlyPttHeld(f) then cancelPtt() end   -- another modifier joined in
     return false
   end
-  if onlyPttHeld(f) and not VK.pttState then
+  if onlyPttHeld(f) and not VK.pttState and not VK.listenOnly() then
     beginPtt()
   elseif not f[PTT_FLAG] and VK.pttState == "arming" then   -- quick tap: released before it counted
     cancelPtt()

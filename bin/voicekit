@@ -6,6 +6,8 @@
   voicekit doctor                   check every part and say exactly what to fix
   voicekit start                    start the kit (hotkeys, menu bar icon, push-to-talk)
   voicekit stop                     stop it: speech stops, the hands-free microphone closes
+  voicekit listen-only [on|off]     Claude speaks, the microphone is never used (no push-to-talk,
+                                    hands-free or spoken approvals); no argument shows it
   voicekit status                   short summary
   voicekit paths                    where everything lives
   voicekit keys                     list keyboard shortcuts
@@ -575,6 +577,23 @@ def stop(args):
     sys.exit("✗ Hammerspoon didn't quit: quit it from its menu or Activity Monitor")
 
 
+def listen_only(args):
+    v = (args or ["show"])[0]
+    if v not in ("on", "off", "toggle", "show"):
+        sys.exit("usage: voicekit listen-only [on | off | toggle]")
+    if v != "show":
+        on = (not vk.listen_only()) if v == "toggle" else v == "on"
+        vk.set_listen_only(on)
+        if on:   # close the hands-free microphone now (no-op if it isn't open)
+            subprocess.run([kit_python(), os.path.join(LISTEN_DIR, "listen"), "--wake", "off"],
+                           capture_output=True, timeout=15)
+    if vk.listen_only():
+        print("Listen only: on. Claude speaks; push-to-talk, hands-free and spoken approvals are off.")
+    else:
+        print("Listen only: off. Push-to-talk works" + (" and hands-free is on." if vk.handsfree() else
+                                                      "; hands-free is off."))
+
+
 def status(args):
     subprocess.run([LINKS["cvoice"], "status"])
 
@@ -630,7 +649,8 @@ def keys(args):
 
 def main():
     cmds = {"install": install, "uninstall": uninstall, "doctor": doctor, "status": status, "paths": paths,
-            "keys": keys, "start": start, "stop": stop}
+            "keys": keys, "start": start, "stop": stop,
+            "listen-only": listen_only}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         print(__doc__)
         sys.exit(1)

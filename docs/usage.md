@@ -108,6 +108,13 @@ Toggle with **⌃⌥H** or say "hands free on".
   decided and the normal prompt appears.
 - Saying **"stop"** while the kit is talking interrupts it.
 
+## Listen only
+Only want to hear Claude? Turn on **Listen only (microphone off)** in the menu bar menu, or run
+`voicekit listen-only on`. Claude still speaks replies and alerts, and the keys that read aloud still work. Push-to-talk
+(Right ⌘), hands-free and "hey Claude", and spoken approvals are off, so the microphone is never used.
+Hands-free is greyed out in the menu until you turn listen only off again (`voicekit listen-only off`). The setting is
+kept across restarts.
+
 ## When other audio is playing
 If another app is audibly playing sound or using the microphone (music, a video, a call, dictation), automatic messages
 (briefings, alerts, plan summaries, approval questions) are **not spoken**. Nothing pops up to interrupt you: the HUD
@@ -150,6 +157,7 @@ uses the same Parakeet model, which the kit reuses, so nothing is downloaded twi
 | Command | Purpose |
 |---|---|
 | `voicekit start` · `stop` | start the kit, or stop it (speech stops, the microphone closes) |
+| `voicekit listen-only on` · `off` | Claude speaks, the microphone is never used (no argument shows it) |
 | `voicekit doctor` · `status` · `paths` · `install` · `uninstall` | check, inspect, install, remove |
 | `voicekit keys` · `keys set <action> <keys>` · `keys off <action>` · `keys reset` | list or change keyboard shortcuts |
 | `voicectl "<command>"` · `voicectl agents` · `voicectl handsfree on\|off` | voice commands from the keyboard |

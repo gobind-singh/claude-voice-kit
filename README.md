@@ -126,6 +126,7 @@ Each held message is a submenu with Play, Approve / Deny and Dismiss. Choose a s
 - **Hands-free is off by default.** If you don't answer, nothing is decided and the normal prompt appears.
 - **Never in the way.** If anything in the kit fails, Claude Code carries on as normal.
 - **Microphone** is open only while you hold the key or hands-free is on. Every voice action is logged.
+  **Listen only** (menu bar, or `voicekit listen-only on`) keeps it off completely: Claude just speaks.
 - **Stays on your Mac:** your voice, speech recognition and speech generation, the session list, the audit log.
   **Sent to Claude Haiku:** the text of replies and plans (to write the spoken summary), and commands the built-in rules
   don't understand.
