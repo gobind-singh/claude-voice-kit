@@ -4,8 +4,10 @@
   voicekit install [--no-hotkeys]   install or update everything (safe to re-run)
   voicekit uninstall [--purge]      remove it (--purge also deletes config, state and model cache)
   voicekit doctor                   check every part and say exactly what to fix
-  voicekit start                    start the kit (hotkeys, menu bar icon, push-to-talk)
-  voicekit stop                     stop it: speech stops, the hands-free microphone closes
+  voicekit start                    start the kit: voice service on, Claude's voice unmuted, hotkeys,
+                                    menu bar icon and push-to-talk
+  voicekit stop                     stop it completely: Claude's voice muted, the voice service stopped and
+                                    disabled (nothing restarts it), the microphone closed, Hammerspoon quit
   voicekit listen-only [on|off]     Claude speaks, the microphone is never used (no push-to-talk,
                                     hands-free or spoken approvals); no argument shows it
   voicekit status                   short summary
@@ -170,6 +172,38 @@ def launchctl_bootout(label):
        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def launchctl_enable(label, on=True):
+    sh("launchctl", "enable" if on else "disable", f"gui/{UID}/{label}", check=False,
+       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def service_loaded():
+    return sh("launchctl", "print", f"gui/{UID}/{LABEL}", check=False,
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def voice_service_off():
+    """Mute Claude's voice and switch the voice service off for good: unloaded and disabled, so neither a
+    Claude Code hook (kokoro starts the service on demand) nor the next login brings it back."""
+    vk.set_muted(True)
+    launchctl_enable(LABEL, False)
+    launchctl_bootout(LABEL)
+
+
+def voice_service_on():
+    """Undo voice_service_off: enable and load the voice service, unmute Claude's voice. False if not installed."""
+    if not os.path.exists(PLIST):
+        return False
+    launchctl_enable(LABEL)
+    for _ in range(5):  # a bootout just before is asynchronous
+        if service_loaded() or sh("launchctl", "bootstrap", f"gui/{UID}", PLIST, check=False,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            break
+        time.sleep(1)
+    vk.set_muted(False)
+    return True
+
+
 def install_launchd():
     for old in OLD_LABELS:
         launchctl_bootout(old)
@@ -184,6 +218,7 @@ def install_launchd():
     with open(PLIST, "w") as f:
         f.write(xml)
     launchctl_bootout(LABEL)
+    launchctl_enable(LABEL)   # `voicekit stop` disables it; a disabled agent can't be loaded
     for _ in range(5):  # bootout is asynchronous
         if sh("launchctl", "bootstrap", f"gui/{UID}", PLIST, check=False,
               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
@@ -550,29 +585,36 @@ def kit_python():
 
 
 def start(args):
-    """The kit runs inside Hammerspoon: opening it loads the kit (hands-free comes back if it was on)."""
-    if hammerspoon_running() and hs_query("return voiceKit and 1 or 0") == "1":
-        return print("✓ already running")
+    """Undo `voicekit stop`: voice service on and Claude's voice unmuted, then open Hammerspoon, which loads the
+    kit (hands-free comes back if it was on)."""
     if not os.path.exists(HS_INIT) or KIT not in open(HS_INIT).read():
         sys.exit("✗ hotkeys aren't installed: run voicekit install")
+    if not voice_service_on():
+        sys.exit("✗ the voice service isn't installed: run voicekit install")
+    if hammerspoon_running() and hs_query("return voiceKit and 1 or 0") == "1":
+        return print("✓ running: Claude's voice is on")
     subprocess.run(["open", "-g", "-a", "Hammerspoon"], check=True)
     if hs_query("return voiceKit and 1 or 0", retries=15) == "1":
-        print("✓ started: hotkeys, menu bar icon and push-to-talk are on")
+        print("✓ started: Claude's voice, hotkeys, menu bar icon and push-to-talk are on")
     else:
         sys.exit("✗ Hammerspoon opened but the kit didn't load: run voicekit doctor")
 
 
 def stop(args):
-    """Same as Quit in the menu bar menu: stop speech, close the microphone, quit Hammerspoon."""
+    """Stop everything (also Quit in the menu bar menu): stop speech, mute Claude's voice and switch the voice
+    service off, close the microphone, quit Hammerspoon. --keep-hammerspoon: all but the last step (the menu's
+    Quit uses it, then quits Hammerspoon itself)."""
     py = kit_python()
     subprocess.run([py, os.path.join(KOKORO_DIR, "kokoro"), "--stop"], capture_output=True, timeout=10)
+    voice_service_off()
     subprocess.run([py, os.path.join(LISTEN_DIR, "listen"), "--wake", "off"], capture_output=True, timeout=15)
-    if not hammerspoon_running():
-        return print("✓ already stopped")
+    done = "✓ stopped: Claude's voice is muted and the voice service is off (start again with: voicekit start)"
+    if "--keep-hammerspoon" in args or not hammerspoon_running():
+        return print(done)
     subprocess.run(["osascript", "-e", 'quit app "Hammerspoon"'], capture_output=True, timeout=10)
     for _ in range(20):
         if not hammerspoon_running():
-            return print("✓ stopped (start again with: voicekit start)")
+            return print(done)
         time.sleep(0.25)
     sys.exit("✗ Hammerspoon didn't quit: quit it from its menu or Activity Monitor")
 

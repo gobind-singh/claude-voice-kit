@@ -311,3 +311,57 @@ class RexTabNames(unittest.TestCase):
     def test_unreachable_rex_keeps_previous_name(self):
         self.ad.rex = lambda *a, **k: (False, "rex not found")
         self.assertIsNone(self.ad.rex_tab_label("block:b", 10))
+
+
+class StartStop(unittest.TestCase):
+    """`voicekit stop` (and the menu's Quit) must leave nothing that can talk: voice muted, the voice service
+    unloaded AND disabled (Claude Code's hooks start it on demand otherwise). `voicekit start` undoes both."""
+
+    def setUp(self):
+        from unittest import mock
+        self.mock = mock
+        self.vk = load("voicekit_startstop", "bin/voicekit")
+        self.calls = []
+        self.loaded = False
+
+        def fake_run(cmd, *a, **k):
+            cmd = list(cmd)
+            self.calls.append(cmd)
+            rc = 0
+            if cmd[:2] == ["launchctl", "print"]:
+                rc = 0 if self.loaded else 113
+            elif cmd[:2] == ["launchctl", "bootstrap"]:
+                self.loaded = True
+            elif cmd[:2] == ["launchctl", "bootout"]:
+                self.loaded = False
+            elif cmd[:1] == ["pgrep"]:
+                rc = 1                                     # Hammerspoon isn't running
+            return __import__("subprocess").CompletedProcess(cmd, rc, "", "")
+        self.patch = mock.patch.object(self.vk.subprocess, "run", side_effect=fake_run)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        self.label = f"gui/{os.getuid()}/{self.vk.LABEL}"
+
+    def launchctl(self):
+        return [c[1] for c in self.calls if c[0] == "launchctl" and c[1] != "print"]
+
+    def test_stop_mutes_and_disables_the_service(self):
+        self.vk.vk.set_muted(False)
+        self.vk.stop(["--keep-hammerspoon"])
+        self.assertTrue(self.vk.vk.is_muted())
+        self.assertIn(["launchctl", "disable", self.label], self.calls)
+        self.assertIn(["launchctl", "bootout", self.label], self.calls)
+        self.assertNotIn("osascript", [c[0] for c in self.calls])      # --keep-hammerspoon: the menu quits itself
+
+    def test_start_undoes_stop(self):
+        self.vk.vk.set_muted(True)
+        with self.mock.patch.object(self.vk, "HS_INIT", __file__), \
+                self.mock.patch.object(self.vk, "KIT", "StartStop"), \
+                self.mock.patch.object(self.vk.os.path, "exists", return_value=True), \
+                self.mock.patch.object(self.vk, "hs_query", return_value="1"):
+            self.vk.start([])
+        self.assertFalse(self.vk.vk.is_muted())
+        self.assertEqual(self.launchctl()[:2], ["enable", "bootstrap"])  # enabled before it's loaded
+        self.assertTrue(self.loaded)
+        self.assertIn(["open", "-g", "-a", "Hammerspoon"], self.calls)
+

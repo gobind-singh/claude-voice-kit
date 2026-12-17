@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Quit** (menu bar) and `voicekit stop` now turn the kit off completely: they also mute Claude's voice and stop and
+  disable the voice service's launch agent. Before, Claude Code's hooks kept speaking replies and restarted the
+  service on demand. `voicekit start` re-enables the service and unmutes. `voicekit install` re-enables it too.
 - **Rex terminal:** briefings say the Rex tab's name: the name you gave the tab, or else the conversation title
   Claude Code shows on it ("In Fix the tests. …"), instead of the folder name.
 - **Listen only** mode (menu bar, or `voicekit listen-only on|off`): Claude still speaks, but push-to-talk,

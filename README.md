@@ -118,7 +118,7 @@ Pop-up colours: red = listening, amber = working, green = done, orange = problem
   <img src="docs/images/menu-shortcuts.png" width="320" align="top" alt="Keyboard shortcuts submenu: each shortcut with its keys; choose one to change it">
 </p>
 
-Each held message is a submenu with Play, Approve / Deny and Dismiss. Choose a shortcut to change it, then press the new keys. **Quit Claude voice kit** closes it. Run `voicekit start` to start it again, and `voicekit stop` to close it from the terminal.
+Each held message is a submenu with Play, Approve / Deny and Dismiss. Choose a shortcut to change it, then press the new keys. **Quit Claude voice kit** turns it off completely: Claude's voice is muted and the voice service is stopped, so nothing speaks until you run `voicekit start`. `voicekit stop` does the same from the terminal.
 
 ## Safe and private
 - **No new approvals.** Voice only answers prompts Claude Code already shows. Risky commands (`rm`, `git push`,
