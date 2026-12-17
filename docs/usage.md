@@ -161,7 +161,7 @@ uses the same Parakeet model, which the kit reuses, so nothing is downloaded twi
 ## Command-line tools
 | Command | Purpose |
 |---|---|
-| `voicekit start` · `stop` | start the kit, or stop it (speech stops, the microphone closes) |
+| `voicekit start` · `stop` | start the kit (voice service on, Claude voice unmuted), or stop it completely (voice muted, voice service stopped and disabled, microphone closed) |
 | `voicekit listen-only on` · `off` | Claude speaks, the microphone is never used (no argument shows it) |
 | `voicekit doctor` · `status` · `paths` · `install` · `uninstall` | check, inspect, install, remove |
 | `voicekit keys` · `keys set <action> <keys>` · `keys off <action>` · `keys reset` | list or change keyboard shortcuts |
@@ -187,9 +187,10 @@ uses the same Parakeet model, which the kit reuses, so nothing is downloaded twi
 - **Menu bar icon:** sound bars (crossed out when Claude's voice is off), a dot when hands-free is on, and the
   number of held messages. Click it for voice on/off, hands-free, each held message (Play, Approve / Deny, Dismiss),
   replay, stop, **Voice** (pick any Kokoro voice; you hear a short sample), **Speed**, and **Keyboard shortcuts**
-  (choose one to change it). **Quit Claude voice kit** (⌘Q while the menu is open) stops speech, closes the
-  hands-free microphone and quits Hammerspoon (the same as `voicekit stop`). `voicekit start` starts it again. Claude Code's hooks still speak
-  replies while it's closed, so turn **Claude voice** off first if you want silence.
+  (choose one to change it). **Quit Claude voice kit** (⌘Q while the menu is open) turns everything off, the same as
+  `voicekit stop`: speech stops, **Claude voice** is muted, the voice service is stopped and disabled (so Claude Code's
+  hooks can't start it again, and it doesn't start at login), the hands-free microphone closes and Hammerspoon quits.
+  `voicekit start` turns it all back on.
 
   <img src="images/menu.png" width="432" alt="The menu bar menu"> <img src="images/menu-shortcuts.png" width="320" alt="Keyboard shortcuts submenu">
 - **MacBook notch:** macOS hides menu bar icons that don't fit beside the notch, leftmost first. The first time, the kit

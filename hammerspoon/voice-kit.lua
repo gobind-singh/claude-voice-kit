@@ -108,20 +108,18 @@ function VK.replay() kokoro({ "--replay" }) end
 function VK.stopSpeaking() kokoro({ "--stop" }) end
 function VK.playHeld() kokoro({ "--play-held" }) end
 VK.run = run
--- Quit (menu bar): stop speech and close the hands-free microphone, then quit Hammerspoon, which runs
--- the hotkeys and the icon. Opening Hammerspoon again starts everything (hands-free too, if it was on).
--- Claude Code's hooks keep speaking replies while it's closed; turn Claude voice off first to silence them.
+-- Quit (menu bar): the same as `voicekit stop`. Speech stops, Claude's voice is muted, the voice service is
+-- stopped and disabled (so Claude Code's hooks can't start it again), the hands-free microphone closes, and
+-- Hammerspoon, which runs the hotkeys and the icon, quits. `voicekit start` turns it all back on.
 function VK.quit()
-  local pending, done = 2, false
+  local done = false
   local function exit()
     if done then return end
     done = true
     os.exit(0)   -- Hammerspoon's clean quit
   end
-  local function oneDone() pending = pending - 1; if pending == 0 then exit() end end
-  run(VK.kokoro, { "--stop" }, oneDone)
-  run(VK.listen, { "--wake", "off" }, oneDone)
-  VK.quitTimer = hs.timer.doAfter(5, exit)   -- don't hang if a service is slow to answer
+  run(VK.dir .. "/bin/voicekit", { "stop", "--keep-hammerspoon" }, exit)
+  VK.quitTimer = hs.timer.doAfter(20, exit)   -- don't hang if a service is slow to answer
 end
 -- Voice and speed, chosen from the menu bar: saved as kokoro's defaults, with a short sample.
 function VK.setVoice(voice, name)
